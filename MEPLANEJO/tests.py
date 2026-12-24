@@ -1,9 +1,9 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from .calculos import (aliquota_ir, brl, simular_cdb, calcular_meta, comparar_etf_fundo, serie_aportes,
-                       serie_taxa_decaindo, simular_indexado, simular_fii, simular_fundo, simular_previdencia,
-                       tratar_valor)
+from .calculos import (aliquota_ir, brl, simular_cdb, calcular_meta, comparar_etf_fundo, meta_nominal_com_ipca,
+                       serie_aportes, serie_taxa_decaindo, simular_indexado, simular_fii, simular_fundo,
+                       simular_previdencia, tratar_valor)
 from .models import CardInvestimento
 
 
@@ -436,6 +436,25 @@ class MetasETesouroTests(TestCase):
         # Taxa maior -> aporte menor
         self.assertLess(calcular_meta(1_000_000, 0, 120, 12, 'anual')['aporte'], m['aporte'])
         self.assertAlmostEqual(m['total_aportado'] + m['juros'], 1_000_000, places=2)
+
+    def test_meta_com_ipca_corrige_pela_inflacao(self):
+        # 1.000.000 em poder de compra de hoje, IPCA de 10% a.a., 12 meses:
+        # meta nominal = 1.000.000 * 1,10 = 1.100.000
+        self.assertAlmostEqual(meta_nominal_com_ipca(1_000_000, 10, 12), 1_100_000, places=2)
+        m = calcular_meta(1_000_000, 0, 12, 10, 'anual', ipca_anual_pct=10)
+        self.assertAlmostEqual(m['objetivo'], 1_100_000, places=2)
+        self.assertEqual(m['meta_poder_de_compra'], 1_000_000)
+
+    def test_meta_sem_ipca_mantem_meta_nominal(self):
+        m = calcular_meta(1_000_000, 0, 120, 10, 'anual')
+        self.assertIsNone(m['meta_poder_de_compra'])
+        self.assertEqual(m['objetivo'], 1_000_000)
+
+    def test_pagina_metas_aceita_ipca(self):
+        r = self.client.post(reverse('simulador_metas'), {
+            'valor_objetivo': '1.000.000,00', 'valor_inicial': '0', 'taxa_juros': '10',
+            'tipo_taxa': 'anual', 'tempo': '120', 'ipca_estimado': '5'})
+        self.assertContains(r, 'poder de compra de hoje')
 
     def test_pagina_metas_exemplo_do_usuario(self):
         r = self.client.post(reverse('simulador_metas'), {

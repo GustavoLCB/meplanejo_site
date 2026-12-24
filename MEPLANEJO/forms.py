@@ -323,7 +323,11 @@ class ETFForm(CamposBase):
 
 
 class MetaForm(forms.Form):
-    valor_objetivo = _campo_dinheiro('Quanto quer ter? (R$)', ajuda='O valor total que você quer juntar até o fim do prazo.')
+    valor_objetivo = _campo_dinheiro(
+        'Quanto quer ter? (R$)',
+        ajuda='O valor que você quer juntar até o fim do prazo. Se preencher o IPCA estimado abaixo, este valor '
+              'é tratado como poder de compra de hoje: o simulador corrige a meta pela inflação para achar o '
+              'valor nominal realmente necessário lá na frente.')
     valor_inicial = _campo_dinheiro('Quanto já tem? (R$)', ajuda='O que você já tem guardado hoje. Pode ficar em branco.')
     taxa_juros = _campo_taxa('Juros esperados (%)', ajuda='Quanto você espera que o dinheiro renda. Informe ao ano ou ao mês, conforme escolher ao lado.')
     tipo_taxa = forms.ChoiceField(choices=[('anual', 'Ao Ano'), ('mensal', 'Ao Mês')], label='A taxa é ...',
@@ -332,6 +336,14 @@ class MetaForm(forms.Form):
                                help_text='Em quantos meses você quer chegar lá. 1 ano = 12 meses; 10 anos = 120.',
                                error_messages={'required': 'Informe o prazo em meses.'},
                                widget=forms.NumberInput(attrs={'class': 'input-simulador', 'placeholder': 'digite aqui o valor'}))
+    ipca_estimado = _campo_taxa(
+        'IPCA Médio Estimado (%) - opcional',
+        ajuda='Se preencher, "Quanto quer ter?" passa a valer em poder de compra de hoje: o simulador corrige a '
+              'meta por essa inflação média, do início ao fim do prazo, e mostra o valor nominal equivalente. '
+              'Deixe em branco para informar a meta já em valor nominal, como antes.')
+
+    def clean_ipca_estimado(self):
+        return self._num('ipca_estimado', 100)
 
     def _num(self, campo, maximo=1e12):
         texto = (self.cleaned_data.get(campo) or '').strip()

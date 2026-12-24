@@ -393,26 +393,42 @@ def taxa_mensal_equivalente(taxa_pct, periodo):
     return (1 + taxa) ** (1 / 12) - 1 if periodo == 'anual' else taxa
 
 
-def calcular_meta(objetivo, inicial, meses, taxa_pct, periodo):
+def meta_nominal_com_ipca(meta_hoje, ipca_anual_pct, meses):
+    """Converte uma meta de poder de compra de hoje no valor nominal equivalente daqui a
+    `meses` meses, corrigido pela inflacao media anual estimada (IPCA). Uma meta de
+    R$ 1.000.000 em poder de compra de hoje precisa de mais dinheiro nominal la na frente,
+    porque a inflacao corroi o valor da moeda nesse meio tempo.
+    """
+    return meta_hoje * (1 + ipca_anual_pct / 100) ** (meses / 12)
+
+
+def calcular_meta(objetivo, inicial, meses, taxa_pct, periodo, ipca_anual_pct=None):
     """Quanto aportar por mes (fim do mes) para chegar ao objetivo.
 
     Se o valor que ja existe, so com os juros, ja alcanca o objetivo no prazo, nao ha aporte a
     fazer (`atingida=True`). Valores brutos, antes do Imposto de Renda.
+
+    Se `ipca_anual_pct` for informado, `objetivo` e tratado como poder de compra de hoje: a
+    meta efetivamente perseguida (`resultado['objetivo']`) e o valor nominal equivalente,
+    corrigido pela inflacao acumulada no periodo; o valor original informado fica disponivel
+    em `resultado['meta_poder_de_compra']`.
     """
     tm = taxa_mensal_equivalente(taxa_pct, periodo)
+    objetivo_nominal = meta_nominal_com_ipca(objetivo, ipca_anual_pct, meses) if ipca_anual_pct else objetivo
     fator = (1 + tm) ** meses
     inicial_no_fim = inicial * fator
-    resultado = {'atingida': inicial_no_fim >= objetivo, 'inicial_no_fim': inicial_no_fim,
-                 'aporte': 0.0, 'total_aportado': 0.0, 'juros': 0.0, 'objetivo': objetivo,
+    resultado = {'atingida': inicial_no_fim >= objetivo_nominal, 'inicial_no_fim': inicial_no_fim,
+                 'aporte': 0.0, 'total_aportado': 0.0, 'juros': 0.0, 'objetivo': objetivo_nominal,
+                 'meta_poder_de_compra': objetivo if ipca_anual_pct else None,
                  'taxa_mensal': tm * 100, 'taxa_anual': ((1 + tm) ** 12 - 1) * 100}
     if resultado['atingida']:
         resultado['juros'] = inicial_no_fim - inicial
         return resultado
-    falta = objetivo - inicial_no_fim
+    falta = objetivo_nominal - inicial_no_fim
     aporte = falta / meses if tm == 0 else falta * tm / (fator - 1)
     resultado['aporte'] = aporte
     resultado['total_aportado'] = aporte * meses
-    resultado['juros'] = objetivo - inicial - aporte * meses
+    resultado['juros'] = objetivo_nominal - inicial - aporte * meses
     return resultado
 
 

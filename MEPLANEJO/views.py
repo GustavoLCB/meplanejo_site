@@ -119,12 +119,15 @@ def simulador_metas(request):
         form = MetaForm(request.POST)
         if form.is_valid():
             d = form.cleaned_data
-            m = calcular_meta(d['valor_objetivo'], d['valor_inicial'], d['tempo'], d['taxa_juros'], d['tipo_taxa'])
+            m = calcular_meta(d['valor_objetivo'], d['valor_inicial'], d['tempo'], d['taxa_juros'], d['tipo_taxa'],
+                              ipca_anual_pct=d.get('ipca_estimado'))
             res = {'atingida': m['atingida'], 'objetivo': brl(m['objetivo']), 'inicial': brl(d['valor_inicial']),
                    'inicial_no_fim': brl(m['inicial_no_fim']), 'aporte': brl(m['aporte']),
                    'total_aportado': brl(m['total_aportado']), 'juros': brl(m['juros']),
                    'tempo': d['tempo'], 'taxa_anual': brl(m['taxa_anual']), 'taxa_mensal': brl(m['taxa_mensal']),
-                   'sobra': brl(m['inicial_no_fim'] - m['objetivo']) if m['atingida'] else ''}
+                   'sobra': brl(m['inicial_no_fim'] - m['objetivo']) if m['atingida'] else '',
+                   'meta_poder_de_compra': brl(m['meta_poder_de_compra']) if m['meta_poder_de_compra'] is not None else '',
+                   'ipca_estimado': brl(d['ipca_estimado']) if d.get('ipca_estimado') else ''}
     else:
         form = MetaForm()
     return render(request, 'simulador_metas.html', {'form': form, 'resultado': res,

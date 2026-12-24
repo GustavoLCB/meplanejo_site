@@ -25,7 +25,14 @@
                 </form>
                 <div class="card-resultado">
                     {% if resultado %}
-                        {% if resultado.atingida %}
+                        {% if resultado.meta_poder_de_compra %}
+                        <p style="color: rgba(255,255,255,0.5); font-size: 0.85rem; margin-bottom: 10px;">
+                            Meta em poder de compra de hoje: <strong>R$ {{ resultado.meta_poder_de_compra }}</strong> &rarr;
+                            corrigida pelo IPCA estimado de {{ resultado.ipca_estimado }}% ao ano, equivale a
+                            <strong>R$ {{ resultado.objetivo }}</strong> nominais em {{ resultado.tempo }} meses.
+                        </p>
+                    {% endif %}
+                    {% if resultado.atingida %}
                         <p style="color: #39ff14; text-transform: uppercase; letter-spacing: 2px; font-weight: 700;">Meta já atingida!</p>
                         <h2 class="res-valor-principal" style="font-size: 3rem;">Sem aportes</h2>
                         <p style="color: rgba(255,255,255,0.7); line-height: 1.7; margin-top: 20px;">
