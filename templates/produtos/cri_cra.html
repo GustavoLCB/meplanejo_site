@@ -46,7 +46,7 @@
             <p>Aqui está o <strong>ponto de atenção máxima</strong>: CRI e CRA <strong>NÃO têm a proteção do FGC</strong>. O "cinto de segurança" que
             existia no CDB, na LCI e na LCA não está presente.</p>
             <p>Se a construtora quebrar ou o produtor rural não pagar a dívida, não existe um fundo garantidor para devolver o seu dinheiro
-            automaticamente. Por isso, as vantagens de não pagar imposto e de, geralmente, oferecerem juros maiores vêm com <strong>risco mais alto</strong>:
+            automaticamente. Por isso, a vantagem de uma tributação menor e de, geralmente, oferecerem juros maiores vêm com <strong>risco mais alto</strong>:
             você não está emprestando para um banco grande, mas para o sucesso de um projeto específico.</p>
             <h3>Como reduzir o risco?</h3>
             <p>Olhe a <strong>nota de risco (rating)</strong> da emissão, as <strong>garantias</strong> (como imóveis ou recebíveis dados em garantia), a
@@ -55,20 +55,23 @@
 
         <section class="painel">
             <h2>A mordida do Leão: Imposto de Renda</h2>
-            <p>Esse é o "superpoder" do CRI e do CRA: eles são <strong>isentos de Imposto de Renda para pessoas físicas</strong>, independentemente do
-            tempo de aplicação. Diferente do CDB, o Leão não leva nada.</p>
-            <p>O governo entende que o setor imobiliário e o agronegócio são vitais para o Brasil e, para incentivar as pessoas a investir neles, abre
-            mão de cobrar imposto.</p>
-            <p class="calc-nota">Em 2025 chegou a ser proposta uma cobrança de 5% sobre novas emissões, mas a medida perdeu a validade e a isenção
-            continua valendo. Como leis podem mudar, vale conferir a regra vigente antes de investir.</p>
+            <p><strong>Isso mudou:</strong> a Lei 15.588/2026 passou a cobrar <strong>5% de Imposto de Renda, retido na fonte</strong>, sobre o rendimento
+            de CRI e CRA <strong>emitidos a partir de 1º de janeiro de 2027</strong>. Continua sendo uma alíquota única e bem menor que a do CDB (que vai
+            de 15% a 22,5%), e ainda não varia pelo tempo de aplicação.</p>
+            <p>Títulos comprados <strong>até 31/12/2026</strong> mantêm a isenção até o vencimento: a regra vale só para o que for emitido dali para
+            frente.</p>
+            <p class="calc-nota">Até o fim de 2026, CRI e CRA eram isentos (em 2025 chegou a ser proposta uma cobrança de 5%, mas perdeu a validade
+            naquela ocasião). Desta vez a cobrança foi sancionada e está em vigor para os novos títulos. Como leis podem mudar, vale conferir a regra
+            vigente antes de investir.</p>
         </section>
 {% endblock %}
 
 {% block simule_titulo %}Simule o seu CRI / CRA{% endblock %}
-{% block nota_ir %}como CRI e CRA são isentos, <strong>não há desconto de Imposto de Renda</strong>{% endblock %}
+{% block nota_ir %}o simulador considera um título novo, comprado a partir de 2027: <strong>IR de 5%</strong> retido na fonte sobre o rendimento (Lei
+15.588/2026), sem a Tabela Regressiva do CDB{% endblock %}
 
 {% block resumo %}
-            <p>CRI e CRA unem a <strong>isenção de Imposto de Renda</strong> a taxas normalmente mais altas, mas <strong>sem a proteção do FGC</strong>.
-            São indicados para quem já tem uma base segura e quer buscar mais retorno com consciência do risco, escolhendo bem os papéis
-            e diversificando.</p>
+            <p>CRI e CRA unem taxas normalmente mais altas a uma tributação baixa (5% de IR na fonte para títulos novos a partir de 2027), mas
+            <strong>sem a proteção do FGC</strong>. São indicados para quem já tem uma base segura e quer buscar mais retorno com consciência do risco,
+            escolhendo bem os papéis e diversificando.</p>
 {% endblock %}

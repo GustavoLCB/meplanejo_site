@@ -21,6 +21,16 @@ class CamposBase(forms.Form):
         help_text='Por quantos meses o dinheiro ficará investido. Dica: 1 ano = 12 meses; 5 anos = 60; 10 anos = 120; 20 anos = 240.',
         error_messages={'required': 'Informe a quantidade de meses.'},
         widget=forms.NumberInput(attrs={'class': 'input-simulador', 'placeholder': 'digite aqui o valor'}))
+    ipca_reajuste = forms.CharField(
+        label='Reajuste Anual do Aporte pelo IPCA (%) - opcional', required=False,
+        help_text='Se preenchido, o aporte mensal aumenta uma vez por ano por essa porcentagem (como o reajuste '
+                   'de um aluguel), simulando aportes que acompanham a inflação. Deixe em branco para manter o '
+                   'aporte sempre no mesmo valor.',
+        widget=forms.TextInput(attrs={'class': 'input-simulador campo-taxa', 'placeholder': 'digite aqui o valor',
+                                      'inputmode': 'decimal', 'autocomplete': 'off'}))
+
+    def clean_ipca_reajuste(self):
+        return self._numero('ipca_reajuste', 100, 'O reajuste')
 
     def _numero(self, campo, maximo, nome, minimo=0):
         texto = (self.cleaned_data.get(campo) or '').strip()

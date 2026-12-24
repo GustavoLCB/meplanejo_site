@@ -42,7 +42,9 @@
                         {% block nota_taxa %}<strong>Qual taxa usar?</strong> Preencha a <strong>taxa prefixada</strong> (ex.: 12,50% ao ano) <u>ou</u> o <strong>percentual do CDI</strong>
                         (ex.: 110%) junto com o CDI anual vigente. Ao preencher um, o outro é desabilitado automaticamente; apague o campo para trocar.{% endblock %}<br><br>
                         {% block nota_calculo %}<strong>Como calculamos:</strong> aportes feitos no fim de cada mês; {% block nota_ir %}o IR é calculado separadamente para cada aporte, conforme o tempo
-                        que ele ficou aplicado (1 mês = 30 dias){% endblock %}. É uma estimativa educacional: não considera IOF nem mudanças na taxa ao longo do período.{% endblock %}
+                        que ele ficou aplicado (1 mês = 30 dias){% endblock %}. Se preencher o reajuste anual pelo IPCA, o aporte aumenta uma vez por ano
+                        a partir desse percentual, como o reajuste de um aluguel. É uma estimativa educacional: não considera IOF nem mudanças na taxa ao
+                        longo do período.{% endblock %}
                     </p>
                 </form>
 

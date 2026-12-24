@@ -1,7 +1,9 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from .calculos import aliquota_ir, brl, simular_cdb, calcular_meta, comparar_etf_fundo, serie_taxa_decaindo, simular_indexado, simular_fii, simular_fundo, simular_previdencia, tratar_valor
+from .calculos import (aliquota_ir, brl, simular_cdb, calcular_meta, comparar_etf_fundo, serie_aportes,
+                       serie_taxa_decaindo, simular_indexado, simular_fii, simular_fundo, simular_previdencia,
+                       tratar_valor)
 from .models import CardInvestimento
 
 
@@ -46,6 +48,31 @@ class CalculosTests(TestCase):
         r, _ = simular_cdb(10000, 1000, 36, 12)
         self.assertGreater(r['aliquota_efetiva'], 15)
         self.assertLess(r['aliquota_efetiva'], 22.5)
+
+    def test_aliquota_fixa_substitui_tabela_regressiva(self):
+        # Com 6 meses a tabela regressiva cobraria 22,5%; a aliquota fixa (LCA/LCI/CRA/CRI,
+        # Lei 15.588/2026) ignora o tempo de aplicacao.
+        r, _ = simular_cdb(10000, 0, 6, 12, aliquota_fixa=0.05)
+        self.assertAlmostEqual(r['aliquota_efetiva'], 5.0, places=6)
+
+    def test_serie_aportes_sem_reajuste(self):
+        self.assertEqual(serie_aportes(300, 0, 5), [300] * 5)
+        self.assertEqual(serie_aportes(0, 5, 10), [0] * 10)
+
+    def test_serie_aportes_reajusta_uma_vez_por_ano(self):
+        s = serie_aportes(100, 10, 30)
+        self.assertEqual(s[0], 100)
+        self.assertEqual(s[11], 100)
+        self.assertAlmostEqual(s[12], 110, places=6)
+        self.assertAlmostEqual(s[23], 110, places=6)
+        self.assertAlmostEqual(s[24], 121, places=6)
+
+    def test_ipca_reajuste_aumenta_total_aportado(self):
+        sem, _ = simular_cdb(0, 200, 24, 10)
+        com, _ = simular_cdb(0, 200, 24, 10, ipca_reajuste_pct=5)
+        self.assertAlmostEqual(sem['aportes_mensais'], 200 * 24, places=2)
+        self.assertGreater(com['aportes_mensais'], sem['aportes_mensais'])
+        self.assertGreater(com['liquido'], sem['liquido'])
 
 
 class PaginasTests(TestCase):
@@ -119,6 +146,13 @@ class PaginasTests(TestCase):
         r = self._post(valor_inicial='', aporte_mensal='1.000,00')
         self.assertContains(r, 'Valor líquido final')
 
+    def test_pagina_aceita_reajuste_ipca_do_aporte(self):
+        sem = self._post(ipca_reajuste='')
+        com = self._post(ipca_reajuste='5')
+        self.assertContains(sem, 'Valor líquido final')
+        self.assertContains(com, 'Valor líquido final')
+        self.assertNotEqual(sem.content, com.content)
+
 
 class IsencaoETributacaoTests(TestCase):
     def test_titulo_isento_nao_paga_ir(self):
@@ -126,16 +160,19 @@ class IsencaoETributacaoTests(TestCase):
         self.assertEqual(r['ir'], 0)
         self.assertAlmostEqual(r['liquido'], r['bruto'], places=6)
 
-    def test_lci_na_pagina_nao_cobra_ir(self):
+    def test_lci_paga_5_por_cento_apos_lei_15588(self):
+        # Lei 15.588/2026: a partir de 2027, LCA/LCI/CRA/CRI passam a ter IR fixo de 5% na fonte.
         r = self.client.post(reverse('produto_lci_lca'), {
             'valor_inicial': '10.000,00', 'aporte_mensal': '', 'periodos': '12', 'taxa_prefixada': '10,00'})
-        self.assertContains(r, '(isento)')
-        self.assertContains(r, 'R$ 11.000,00')  # 10.000 a 10% a.a. em 12 meses, sem IR
+        self.assertNotContains(r, '(isento)')
+        self.assertContains(r, 'alíquota fixa de 5,00%')
+        self.assertContains(r, 'R$ 10.950,00')  # 10.000 a 10% a.a. em 12 meses: juros 1.000, IR 5% = 50
 
-    def test_cri_na_pagina_nao_cobra_ir(self):
+    def test_cri_paga_5_por_cento_apos_lei_15588(self):
         r = self.client.post(reverse('produto_cri_cra'), {
             'valor_inicial': '10.000,00', 'aporte_mensal': '', 'periodos': '12', 'taxa_prefixada': '10,00'})
-        self.assertContains(r, 'R$ 11.000,00')
+        self.assertContains(r, 'alíquota fixa de 5,00%')
+        self.assertContains(r, 'R$ 10.950,00')
 
     def test_debenture_comum_x_incentivada(self):
         base = {'valor_inicial': '10.000,00', 'aporte_mensal': '', 'periodos': '12', 'taxa_prefixada': '10,00'}

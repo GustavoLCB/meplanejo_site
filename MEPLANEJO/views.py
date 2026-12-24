@@ -71,7 +71,8 @@ def simulador(request):
                 percentual_cdi=d.get('percentual_cdi') or 0.0, cdi_atual=d.get('cdi_atual') or 0.0,
                 cdi_futuro=d.get('cdi_futuro'), decaimento=d.get('decaimento') or 0,
                 taxa_pre=d.get('taxa_prefixada') or 0.0, taxa_real=d.get('taxa_real') or 0.0,
-                ipca=d.get('ipca_estimado') or 0.0, isento=d['isento_ir'])
+                ipca=d.get('ipca_estimado') or 0.0, isento=d['isento_ir'],
+                ipca_reajuste_pct=d.get('ipca_reajuste') or 0.0)
             resultado = _resultado_indexado(modo, d, resumo, isento=d['isento_ir'])
             evolucao = _linhas_evolucao(linhas)
     else:
@@ -96,7 +97,8 @@ def produto_tesouro(request):
                 decaimento=d.get('decaimento') or 0, taxa_pre=d.get('taxa_prefixada') or 0.0,
                 taxa_real=d.get('taxa_real') or 0.0, ipca=d.get('ipca_estimado') or 0.0,
                 cupons=usa_cupons, reinvestir=bool(d['reinvestir']), custodia_pct=0.20,
-                isencao_custodia=10000.0 if titulo == 'selic' else 0.0)
+                isencao_custodia=10000.0 if titulo == 'selic' else 0.0,
+                ipca_reajuste_pct=d.get('ipca_reajuste') or 0.0)
             resultado = _resultado_indexado(modo, dados, resumo, reinvestir=bool(d['reinvestir']))
             if titulo == 'selic':
                 resultado['tipo_taxa'] = 'Tesouro Selic'
@@ -151,17 +153,21 @@ def _linhas_evolucao(linhas):
              'ir': brl(l['ir']), 'liquido': brl(l['liquido'])} for l in linhas]
 
 
-def _produto_renda_fixa(request, template, form_class, isento_fn=lambda d: False):
+def _produto_renda_fixa(request, template, form_class, isento_fn=lambda d: False,
+                        aliquota_fn=lambda d: None):
     resultado, evolucao = None, []
     if request.method == 'POST':
         form = form_class(request.POST)
         if form.is_valid():
             d = form.cleaned_data
             isento = isento_fn(d)
+            aliquota_fixa = aliquota_fn(d)
             resumo, linhas = simular_cdb(d['valor_inicial'], d['aporte_mensal'], d['periodos'],
-                                         d['taxa_efetiva'], isento=isento)
+                                         d['taxa_efetiva'], isento=isento, aliquota_fixa=aliquota_fixa,
+                                         ipca_reajuste_pct=d.get('ipca_reajuste') or 0.0)
             resultado = _formatar_resultado(resumo, d)
             resultado['isento'] = isento
+            resultado['aliquota_fixa'] = brl(aliquota_fixa * 100) if aliquota_fixa is not None else ''
             evolucao = _linhas_evolucao(linhas)
     else:
         form = form_class()
@@ -173,12 +179,20 @@ def produto_cdb(request):
     return _produto_renda_fixa(request, 'produtos/cdb.html', CDBForm)
 
 
+# A partir de 1/1/2027 (Lei 15.588/2026), LCA, LCI, CRA e CRI deixam de ser isentas e passam a
+# ter IR retido na fonte de 5% sobre o ganho (sem a tabela regressiva do CDB). O simulador trata
+# essa aliquota fixa como a tributacao de qualquer titulo comprado a partir de agora.
+ALIQUOTA_LCA_LCI_CRA_CRI = 0.05
+
+
 def produto_lci_lca(request):
-    return _produto_renda_fixa(request, 'produtos/lci_lca.html', LCIForm, isento_fn=lambda d: True)
+    return _produto_renda_fixa(request, 'produtos/lci_lca.html', LCIForm,
+                               aliquota_fn=lambda d: ALIQUOTA_LCA_LCI_CRA_CRI)
 
 
 def produto_cri_cra(request):
-    return _produto_renda_fixa(request, 'produtos/cri_cra.html', CRIForm, isento_fn=lambda d: True)
+    return _produto_renda_fixa(request, 'produtos/cri_cra.html', CRIForm,
+                               aliquota_fn=lambda d: ALIQUOTA_LCA_LCI_CRA_CRI)
 
 
 def produto_debentures(request):
@@ -194,7 +208,8 @@ def produto_fundos(request):
         if form.is_valid():
             d = form.cleaned_data
             resumo, linhas = simular_fundo(d['valor_inicial'], d['aporte_mensal'], d['periodos'],
-                                           d['taxa_efetiva'], d['tipo_fundo'], mes_inicio)
+                                           d['taxa_efetiva'], d['tipo_fundo'], mes_inicio,
+                                           ipca_reajuste_pct=d.get('ipca_reajuste') or 0.0)
             resultado = _formatar_resultado(resumo, d)
             resultado['fundo'] = True
             resultado['perfil'] = TIPOS_FUNDO[d['tipo_fundo']]
@@ -224,7 +239,8 @@ def produto_fii(request):
         if form.is_valid():
             d = form.cleaned_data
             resumo, linhas = simular_fii(d['valor_inicial'], d['aporte_mensal'], d['periodos'],
-                                         d['dividend_yield'], d['valorizacao_anual'], d['reinvestir'])
+                                         d['dividend_yield'], d['valorizacao_anual'], d['reinvestir'],
+                                         ipca_reajuste_pct=d.get('ipca_reajuste') or 0.0)
             resultado = _formatar_valores(
                 resumo, ['inicial', 'aportes_mensais', 'investido', 'dividendos_total', 'dividendos_reinvestidos',
                          'dividendos_em_caixa', 'valor_cotas', 'custo', 'ganho_capital', 'ir_venda',
@@ -252,7 +268,8 @@ def produto_previdencia(request):
             d = form.cleaned_data
             resumo, linhas = simular_previdencia(
                 d['valor_inicial'], d['aporte_mensal'], d['periodos'], d['rentabilidade_anual'], d['tipo_plano'],
-                d['aliquota_progressiva'], d['renda_bruta_anual'] or 0.0, d['aliquota_marginal'] or 0.0)
+                d['aliquota_progressiva'], d['renda_bruta_anual'] or 0.0, d['aliquota_marginal'] or 0.0,
+                ipca_reajuste_pct=d.get('ipca_reajuste') or 0.0)
             resultado = _formatar_valores(
                 resumo, ['inicial', 'aportes_mensais', 'investido', 'bruto', 'rendimentos', 'ir_regressiva',
                          'liquido_regressiva', 'ir_progressiva', 'liquido_progressiva', 'beneficio_fiscal'],
@@ -282,7 +299,8 @@ def produto_etf(request):
             d = form.cleaned_data
             r, linhas = comparar_etf_fundo(d['valor_inicial'], d['aporte_mensal'], d['periodos'],
                                            d['rentabilidade_bruta'], d['taxa_etf'], d['taxa_fundo'],
-                                           d['tipo_comparacao'], mes_inicio)
+                                           d['tipo_comparacao'], mes_inicio,
+                                           ipca_reajuste_pct=d.get('ipca_reajuste') or 0.0)
             fmt = lambda dic, chaves: {k: (brl(v) if k in chaves else v) for k, v in dic.items()}  # noqa: E731
             dinheiro = ('valor_antes_ir', 'ir', 'ir_comecotas', 'ir_resgate', 'liquido', 'efeito_taxa')
             resultado = {

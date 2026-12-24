@@ -11,7 +11,7 @@
         <div class="res-linha total"><span>Total aportado (seu dinheiro)</span><span>R$ {{ resultado.investido }}</span></div>
 
         <div class="res-linha"><span>Juros brutos recebidos</span><span>R$ {{ resultado.juros_brutos }}</span></div>
-        <div class="res-linha menos"><span>(-) Imposto de Renda pago{% if resultado.isento %} (isento){% endif %}</span><span>R$ {{ resultado.ir }}</span></div>
+        <div class="res-linha menos"><span>(-) Imposto de Renda pago{% if resultado.isento %} (isento){% elif resultado.aliquota_fixa %} (alíquota fixa de {{ resultado.aliquota_fixa }}%){% endif %}</span><span>R$ {{ resultado.ir }}</span></div>
         {% if resultado.fundo and resultado.tem_comecotas %}
         <div class="res-linha sub"><span>Come-cotas (maio e novembro)</span><span>R$ {{ resultado.ir_comecotas }}</span></div>
         <div class="res-linha sub"><span>Ajuste de IR no resgate</span><span>R$ {{ resultado.ir_resgate }}</span></div>
